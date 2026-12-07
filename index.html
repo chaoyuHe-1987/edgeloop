@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>周期棋盘 · 人机对弈</title>
+
+<style>
+body{font-family:sans-serif;text-align:center}
+canvas{width:min(700px,96vw);height:auto;background:#f4dfb9;touch-action:manipulation} button,select,input{font:inherit;margin:3px} #size{width:4em} #status{min-height:1.5em}
+body{margin:0;background:#f6f2e8;color:#29251d;font:16px system-ui,sans-serif}
+main{max-width:740px;margin:auto;padding:12px}header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{margin:10px 0}details{text-align:left;background:white;padding:12px;border-radius:8px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:bold}.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:8px 0}
+label,button,select{padding:4px}button{cursor:pointer;padding:7px 15px}canvas{display:block;width:100%;max-width:700px;margin:auto}
+</style>
+
+</head>
+
+<body>
+<main><header><h1 data-t="title"></h1><select id="lang" aria-label="Language"><option value="zh-CN">简体中文</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="fr">Français</option></select></header>
+<details><summary data-t="help"></summary><p data-t="intro"></p><p data-t="goRule"></p><p data-t="fiveRule"></p></details>
+<section class="controls">
+<label><span data-t="game"></span><select id="game"><option value="go" data-t="go"></option><option value="gomoku" data-t="gomoku"></option></select></label><label><span data-t="size"></span><input id="size" value="9" type="number" min="5" max="25"></label><label><input id="torus" type="checkbox" checked><span data-t="torus"></span></label><label><span data-t="mode"></span><select id="mode"><option value="0" data-t="normal"></option><option value="1" data-t="repeat"></option><option value="2" data-t="window"></option></select></label><label><span data-t="opponent"></span><select id="opponent"><option value="cpu" data-t="cpu"></option><option value="local" data-t="local"></option></select></label><label><span data-t="side"></span><select id="side"><option value="1" data-t="first"></option><option value="2" data-t="second"></option></select></label><label><span data-t="level"></span><select id="level"><option value="0" data-t="easy"></option><option value="1" data-t="medium" selected></option><option value="2" data-t="hard"></option></select></label></section><button onclick="startGame()" data-t="start"></button><button id="pass" onclick="pass()" data-t="pass"></button><p id="status" role="status"></p><canvas id="board" width="700" height="700"></canvas></main>
+<script>
+
+let N
+let torus
+let mode
+let gameType
+
+let board=[]
+let turn=1
+let passCount=0
+
+let canvas=document.getElementById("board")
+let ctx=canvas.getContext("2d")
+
+let cell
+let start,end
+
+const el=id=>document.getElementById(id)
+const locales={
+  "zh-CN": {
+    "title": "棋盘没边儿",
+    "game": "玩法",
+    "go": "围棋",
+    "gomoku": "五子棋",
+    "size": "棋盘大小",
+    "torus": "周期边界",
+    "mode": "显示方式",
+    "normal": "仅主棋盘",
+    "repeat": "重复边界",
+    "window": "扩展窗口",
+    "opponent": "对手",
+    "cpu": "电脑",
+    "local": "同机双人",
+    "side": "执棋",
+    "first": "黑棋先手",
+    "second": "白棋后手",
+    "level": "难度",
+    "easy": "入门",
+    "medium": "标准",
+    "hard": "挑战",
+    "start": "开始新局",
+    "pass": "停一手",
+    "help": "怎么玩",
+    "intro": "选好设置后点开始新局，点击格子落子。开启周期边界后，左右相接、上下相接，扩展区是主棋盘的重复，也可以落子。",
+    "goRule": "围棋：无气的对方棋块被提走，禁止自杀和立即回提。连续两次停手后，按盘上棋子数加单色围住的空格计分，无贴目，死子需先提掉。",
+    "fiveRule": "五子棋：横、竖或斜向连成至少五子即胜，可以跨边连线。满盘无人获胜则和棋。",
+    "invalid": "请输入 5 至 25 的整数。",
+    "black": "黑棋",
+    "white": "白棋",
+    "think": "电脑正在思考（{color}）…",
+    "move": "轮到{color}落子",
+    "illegal": "此处禁入（自杀或立即回提）",
+    "win": "{color}连成五子，获胜！",
+    "draw": "和棋",
+    "passed": "{color}停一手。",
+    "score": "双方停手。黑 {b}，白 {w}。",
+    "won": "{color}胜"
+  },
+  "en": {
+    "title": "EdgeLoop",
+    "game": "Game",
+    "go": "Go",
+    "gomoku": "Gomoku",
+    "size": "Board size",
+    "torus": "Wrap edges",
+    "mode": "Board view",
+    "normal": "Main board",
+    "repeat": "Repeated edges",
+    "window": "Extended window",
+    "opponent": "Opponent",
+    "cpu": "Computer",
+    "local": "Two players",
+    "side": "Play as",
+    "first": "Black (first)",
+    "second": "White (second)",
+    "level": "Difficulty",
+    "easy": "Easy",
+    "medium": "Standard",
+    "hard": "Challenge",
+    "start": "New game",
+    "pass": "Pass",
+    "help": "How to play",
+    "intro": "Choose your settings, start a new game and tap a square. With wrap edges on, left meets right and top meets bottom. You can also play on the repeated squares outside the main board.",
+    "goRule": "Go: Capture opposing groups with no liberties. Suicide and immediate ko recapture are forbidden. Two consecutive passes end the game. Score stones on the board plus empty squares surrounded by one color, with no komi. Capture dead stones before passing.",
+    "fiveRule": "Gomoku: Make a line of at least five horizontally, vertically or diagonally. Lines can wrap. A full board with no winner is a draw.",
+    "invalid": "Enter a whole number from 5 to 25.",
+    "black": "Black",
+    "white": "White",
+    "think": "Computer is thinking ({color})…",
+    "move": "{color} to play",
+    "illegal": "Illegal move (suicide or immediate ko recapture)",
+    "win": "{color} wins with five in a row!",
+    "draw": "Draw",
+    "passed": "{color} passes.",
+    "score": "Both players passed. Black {b}, White {w}.",
+    "won": "{color} wins"
+  },
+  "ja": {
+    "title": "エッジループ",
+    "game": "ゲーム",
+    "go": "囲碁",
+    "gomoku": "五目並べ",
+    "size": "盤のサイズ",
+    "torus": "周期境界",
+    "mode": "表示",
+    "normal": "主盤のみ",
+    "repeat": "境界の繰り返し",
+    "window": "拡張表示",
+    "opponent": "対戦相手",
+    "cpu": "コンピューター",
+    "local": "二人対戦",
+    "side": "自分の色",
+    "first": "黒（先手）",
+    "second": "白（後手）",
+    "level": "難易度",
+    "easy": "初級",
+    "medium": "標準",
+    "hard": "上級",
+    "start": "新しい対局",
+    "pass": "パス",
+    "help": "遊び方",
+    "intro": "設定を選んで対局を開始し、マスを押して着手します。周期境界では上下と左右がつながり、外側の繰り返し部分にも着手できます。",
+    "goRule": "囲碁：呼吸点のない相手の石を取ります。自殺手とコウの即時取り返しは禁止です。連続２回のパスで終了し、盤上の石と一色で囲んだ空点を数えます。コミはなく、死石は先に取ります。",
+    "fiveRule": "五目並べ：縦・横・斜めに５個以上並べれば勝ちです。境界を越えてつながります。盤が埋まり勝者がいなければ引き分けです。",
+    "invalid": "5～25の整数を入力してください。",
+    "black": "黒",
+    "white": "白",
+    "think": "コンピューターが思考中（{color}）…",
+    "move": "{color}の番",
+    "illegal": "着手禁止（自殺手またはコウ）",
+    "win": "{color}が五目を作り勝利！",
+    "draw": "引き分け",
+    "passed": "{color}がパスしました。",
+    "score": "両者がパスしました。黒 {b}、白 {w}。",
+    "won": "{color}の勝ち"
+  },
+  "es": {
+    "title": "EdgeLoop",
+    "game": "Juego",
+    "go": "Go",
+    "gomoku": "Gomoku",
+    "size": "Tamaño",
+    "torus": "Bordes conectados",
+    "mode": "Vista",
+    "normal": "Tablero principal",
+    "repeat": "Bordes repetidos",
+    "window": "Vista ampliada",
+    "opponent": "Rival",
+    "cpu": "Computadora",
+    "local": "Dos jugadores",
+    "side": "Jugar con",
+    "first": "Negras (primero)",
+    "second": "Blancas (segundo)",
+    "level": "Dificultad",
+    "easy": "Fácil",
+    "medium": "Normal",
+    "hard": "Difícil",
+    "start": "Nueva partida",
+    "pass": "Pasar",
+    "help": "Cómo jugar",
+    "intro": "Elige los ajustes, inicia una partida y toca una casilla. Los bordes opuestos se conectan al activar la opción. También puedes jugar en las casillas repetidas.",
+    "goRule": "Go: Captura los grupos rivales sin libertades. Se prohíben el suicidio y la recaptura inmediata de ko. Dos pases seguidos terminan la partida. Se cuentan las piedras en el tablero y los espacios rodeados por un solo color, sin komi. Captura las piedras muertas antes de pasar.",
+    "fiveRule": "Gomoku: Alinea al menos cinco fichas en horizontal, vertical o diagonal, incluso a través de los bordes conectados. Si se llena el tablero sin ganador, hay empate.",
+    "invalid": "Introduce un entero de 5 a 25.",
+    "black": "Negras",
+    "white": "Blancas",
+    "think": "La computadora está pensando ({color})…",
+    "move": "Turno de {color}",
+    "illegal": "Jugada ilegal (suicidio o recaptura inmediata de ko)",
+    "win": "¡Ganan {color} con cinco en línea!",
+    "draw": "Empate",
+    "passed": "{color} pasan.",
+    "score": "Ambos pasan. Negras {b}, blancas {w}.",
+    "won": "Ganan {color}"
+  },
+  "fr": {
+    "title": "EdgeLoop",
+    "game": "Jeu",
+    "go": "Go",
+    "gomoku": "Gomoku",
+    "size": "Taille",
+    "torus": "Bords raccordés",
+    "mode": "Affichage",
+    "normal": "Plateau principal",
+    "repeat": "Bords répétés",
+    "window": "Vue étendue",
+    "opponent": "Adversaire",
+    "cpu": "Ordinateur",
+    "local": "Deux joueurs",
+    "side": "Jouer avec",
+    "first": "Noir (premier)",
+    "second": "Blanc (second)",
+    "level": "Difficulté",
+    "easy": "Facile",
+    "medium": "Standard",
+    "hard": "Difficile",
+    "start": "Nouvelle partie",
+    "pass": "Passer",
+    "help": "Comment jouer",
+    "intro": "Choisissez les réglages, lancez une partie et touchez une case. L’option de raccordement relie les bords opposés. Les cases répétées sont aussi jouables.",
+    "goRule": "Go : capturez les groupes adverses sans liberté. Le suicide et la reprise immédiate du ko sont interdits. Deux passes consécutives terminent la partie. Comptez les pierres sur le plateau et les cases entourées par une seule couleur, sans komi. Capturez les pierres mortes avant de passer.",
+    "fiveRule": "Gomoku : alignez au moins cinq pierres horizontalement, verticalement ou en diagonale, y compris à travers les bords raccordés. Si le plateau est plein sans gagnant, la partie est nulle.",
+    "invalid": "Saisissez un entier de 5 à 25.",
+    "black": "Noir",
+    "white": "Blanc",
+    "think": "L’ordinateur réfléchit ({color})…",
+    "move": "À {color} de jouer",
+    "illegal": "Coup interdit (suicide ou reprise immédiate du ko)",
+    "win": "{color} gagne avec cinq pierres alignées !",
+    "draw": "Match nul",
+    "passed": "{color} passe.",
+    "score": "Les deux joueurs passent. Noir {b}, blanc {w}.",
+    "won": "{color} gagne"
+  }
+}
+let lang="zh-CN", notice
+const t=(key,vars={})=>locales[lang][key].replace(/\{(\w+)\}/g,(_,name)=>vars[name])
+function updateStatus(){
+  const message=notice ? notice() : ""
+  const next=finished ? "" : t(computerTurn()?"think":"move",{color:nameOf(turn)})
+  el("status").textContent=[message,next].filter(Boolean).join(" ")
+}
+function setLanguage(value){
+  lang=value
+  document.documentElement.lang=value
+  document.title=t("title")
+  document.querySelectorAll("[data-t]").forEach(node=>node.textContent=t(node.dataset.t))
+  el("board").setAttribute("aria-label",t("title"))
+  updateStatus()
+  try{localStorage.setItem("edgeloop-language",value)}catch{}
+}
+let human, cpu, timer, finished, previous, lastMove
+function startGame(){
+const size=Number(el("size").value)
+if(!Number.isInteger(size)||size<5||size>25){alert(t("invalid"));return}
+clearTimeout(timer)
+finished=false
+previous=null
+lastMove=null
+human=Number(el("side").value)
+cpu=el("opponent").value==="cpu"
+
+gameType=document.getElementById("game").value
+N=parseInt(document.getElementById("size").value)
+torus=document.getElementById("torus").checked
+mode=parseInt(document.getElementById("mode").value)
+
+board=[]
+for(let i=0;i<N;i++){
+board[i]=[]
+for(let j=0;j<N;j++) board[i][j]=0
+}
+
+passCount=0
+turn=1
+
+if(mode==0){
+start=0
+end=N
+}
+
+if(mode==1){
+let m=Math.ceil(N*0.2)
+start=-m
+end=N+m
+}
+
+if(mode==2){
+start=Math.floor(-0.2*N)
+end=Math.ceil(1.2*N)
+}
+
+let display=end-start
+cell=700/display
+
+refresh()
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,700,700)
+
+for(let i=start;i<end;i++)
+for(let j=start;j<end;j++){
+
+let x=(i-start)*cell
+let y=(j-start)*cell
+
+ctx.strokeStyle="black"
+ctx.strokeRect(x,y,cell,cell)
+
+let bx=((i%N)+N)%N
+let by=((j%N)+N)%N
+
+if(!torus && (i!==bx || j!==by)) continue
+let v=board[bx][by]
+
+if(v==1){
+ctx.beginPath()
+ctx.arc(x+cell/2,y+cell/2,cell/3,0,Math.PI*2)
+ctx.fillStyle="#171717"
+ctx.fill()
+}
+
+if(v==2){
+ctx.beginPath()
+ctx.arc(x+cell/2,y+cell/2,cell/3,0,Math.PI*2)
+ctx.fillStyle="white"
+ctx.fill()
+ctx.stroke()
+}
+
+if(lastMove && bx===lastMove[0] && by===lastMove[1]){
+ctx.beginPath()
+ctx.arc(x+cell/2,y+cell/2,cell/12,0,Math.PI*2)
+ctx.fillStyle="#ca492e"
+ctx.fill()
+}
+}
+
+drawMainBorder()
+
+}
+
+function drawMainBorder(){
+
+ctx.strokeStyle="red"
+ctx.lineWidth=4
+
+let x=(0-start)*cell
+let y=(0-start)*cell
+
+ctx.strokeRect(x,y,N*cell,N*cell)
+
+ctx.lineWidth=1
+
+}
+
+function neighbors(x,y){
+
+let dirs=[[1,0],[-1,0],[0,1],[0,-1]]
+let r=[]
+
+for(let d of dirs){
+
+let nx=x+d[0]
+let ny=y+d[1]
+
+if(torus){
+nx=(nx+N)%N
+ny=(ny+N)%N
+r.push([nx,ny])
+}else{
+if(nx>=0&&ny>=0&&nx<N&&ny<N) r.push([nx,ny])
+}
+
+}
+
+return r
+
+}
+
+function group(x,y){
+
+let color=board[x][y]
+let stack=[[x,y]]
+let visited={}
+let g=[]
+
+while(stack.length){
+
+let p=stack.pop()
+let key=p[0]+","+p[1]
+
+if(visited[key]) continue
+
+visited[key]=true
+g.push(p)
+
+for(let n of neighbors(p[0],p[1]))
+if(board[n[0]][n[1]]==color) stack.push(n)
+
+}
+
+return g
+
+}
+
+function liberties(g){
+
+let s={}
+
+for(let p of g)
+for(let n of neighbors(p[0],p[1]))
+if(board[n[0]][n[1]]==0) s[n[0]+","+n[1]]=true
+
+return Object.keys(s).length
+
+}
+
+function removeGroup(g){
+for(let p of g) board[p[0]][p[1]]=0
+}
+
+function scoreGo(){
+
+let visited={}
+let black=0
+let white=0
+
+for(let i=0;i<N;i++)
+for(let j=0;j<N;j++){
+if(board[i][j]==1) black++
+if(board[i][j]==2) white++
+}
+
+for(let i=0;i<N;i++)
+for(let j=0;j<N;j++){
+
+if(board[i][j]!=0) continue
+
+let stack=[[i,j]]
+let area=[]
+let borders={}
+
+while(stack.length){
+
+let p=stack.pop()
+let key=p[0]+","+p[1]
+
+if(visited[key]) continue
+
+visited[key]=true
+area.push(p)
+
+for(let n of neighbors(p[0],p[1])){
+
+let v=board[n[0]][n[1]]
+
+if(v==0) stack.push(n)
+else borders[v]=true
+
+}
+
+}
+
+if(Object.keys(borders).length==1){
+
+if(borders[1]) black+=area.length
+if(borders[2]) white+=area.length
+
+}
+
+}
+
+return {black,white}
+
+}
+
+function computerTurn(){return cpu && turn!==human}
+function nameOf(color){return t(color===1?"black":"white")}
+function refresh(message){
+  draw()
+  el("pass").disabled=finished || computerTurn() || gameType!=="go"
+  notice=message
+  updateStatus()
+  if(!finished && computerTurn()) timer=setTimeout(computerMove,160)
+}
+
+// Compare the four lines through a point, including their open ends.
+function lines(x,y,color){
+  let best=0, total=0
+  for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
+    let length=1
+    const ends=new Set()
+    for(const sign of [-1,1]){
+      for(let step=1;step<N && length<5;step++){
+        let i=x+sign*step*dx,j=y+sign*step*dy
+        if(torus){i=(i+N)%N;j=(j+N)%N}
+        if(i<0||j<0||i>=N||j>=N) break
+        if(board[i][j]!==color){
+          if(!board[i][j]) ends.add(i*N+j)
+          break
+        }
+        length++
+      }
+    }
+    if(length>=5) return 1000000
+    const value=[0,1,10,120,1200][length]*(ends.size===2?4:ends.size)
+    best=Math.max(best,value)
+    total+=value
+  }
+  return best+total/10
+}
+
+function position(){return board.map(row=>row.join("")).join("|")}
+// Trial moves and real moves share capture, suicide and simple-ko checks.
+function goMove(x,y,commit){
+  const near=neighbors(x,y), removed=[], examined=new Set()
+  let rescued=0,pressure=0
+  for(const [i,j] of near){
+    if(!board[i][j] || examined.has(i*N+j)) continue
+    const stones=group(i,j), air=liberties(stones)
+    for(const [a,b] of stones) examined.add(a*N+b)
+    if(board[i][j]===turn && air===1) rescued+=stones.length
+    if(board[i][j]!==turn && air===1) removed.push(...stones)
+    if(board[i][j]!==turn && air===2) pressure+=stones.length
+  }
+  const before=commit?position():null
+  const eye=near.every(([i,j])=>board[i][j]===turn)
+  board[x][y]=turn
+  removeGroup(removed)
+  const own=group(x,y),air=liberties(own)
+  const legal=air>0 && !(removed.length && position()===previous)
+  if(legal && commit){previous=before;return true}
+  board[x][y]=0
+  for(const [i,j] of removed) board[i][j]=3-turn
+  if(!legal) return null
+  const contact=near.filter(([i,j])=>board[i][j]===3-turn).length
+  return 12*removed.length+(air>1?8*rescued:0)+Math.min(pressure,5)*2+contact+
+    Math.min(air,5)*0.6-(air===1?6+own.length*2:0)-(eye?24:0)
+}
+
+function play(x,y){
+  if(board[x][y]) return
+  if(gameType==="go"){
+    if(!goMove(x,y,true)){refresh(()=>t("illegal"));return}
+  }else board[x][y]=turn
+  lastMove=[x,y]
+  passCount=0
+  if(gameType==="gomoku"){
+    if(lines(x,y,turn)>=1000000){finished=true;refresh(()=>t("win",{color:nameOf(turn)}));return}
+    if(board.every(row=>row.every(Boolean))){finished=true;refresh(()=>t("draw"));return}
+  }
+  turn=3-turn
+  refresh()
+}
+
+function computerMove(){
+  if(finished || !computerTurn()) return
+  const level=el("level").selectedIndex
+  const explore=Math.random()<[0.65,0.14,0][level]
+  let best=-Infinity, pick=null
+  for(let x=0;x<N;x++) for(let y=0;y<N;y++){
+    if(board[x][y]) continue
+    let value
+    if(gameType==="go"){
+      value=goMove(x,y,false)
+      if(value===null) continue
+    }else{
+      const attack=lines(x,y,turn), defense=lines(x,y,3-turn)
+      value=attack===1000000?2e6:defense===1000000?1e6:attack+0.92*defense
+    }
+    const noise=gameType==="go"?[9,3,0.8][level]:[75,18,2][level]
+    const score=explore?Math.random():value+noise*Math.random()
+    if(score>best){best=score;pick=[x,y]}
+  }
+  if(gameType==="go" && (!pick || (passCount && goMove(...pick,false)<8) || (!explore && best<0))){
+    doPass()
+  }else if(pick) play(...pick)
+}
+
+function doPass(){
+  previous=null
+  const passedColor=turn
+  const message=()=>t("passed",{color:nameOf(passedColor)})
+  turn=3-turn
+  if(++passCount===2){
+    finished=true
+    const {black,white}=scoreGo()
+    refresh(()=>t("score",{b:black,w:white})+" "+(black===white?t("draw"):t("won",{color:nameOf(black>white?1:2)})))
+  }else refresh(message)
+}
+function pass(){if(!finished && !computerTurn() && gameType==="go") doPass()}
+canvas.onclick=e=>{
+  if(finished || computerTurn()) return
+  const rect=canvas.getBoundingClientRect()
+  let x=Math.floor((e.clientX-rect.left)/rect.width*(end-start))+start
+  let y=Math.floor((e.clientY-rect.top)/rect.height*(end-start))+start
+  if(torus){x=(x+N)%N;y=(y+N)%N}
+  if(x>=0 && y>=0 && x<N && y<N) play(x,y)
+}
+let preferred
+try{preferred=localStorage.getItem("edgeloop-language")}catch{}
+const initial=Object.hasOwn(locales,preferred)?preferred:"zh-CN"
+el("lang").value=initial
+setLanguage(initial)
+el("lang").onchange=()=>setLanguage(el("lang").value)
+startGame()
+</script>
+</body>
+</html>
