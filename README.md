@@ -2,7 +2,7 @@
 
 # 棋盘没边儿 · EdgeLoop
 
-**[▶ 在线试玩](https://chaoyuhe-1987.github.io/edgeloop/)**
+**[▶ 在线试玩](https://chaoyuhe-1987.github.io/edgeloop/?lang=zh-CN)**
 
 同一行，最左边两颗黑子，最右边三颗黑子。黑棋已经赢了吗？
 
