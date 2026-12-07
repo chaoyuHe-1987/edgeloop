@@ -12,6 +12,7 @@ main{max-width:740px;margin:auto;padding:12px}header{display:flex;justify-conten
 h1{margin:10px 0}details{text-align:left;background:white;padding:12px;border-radius:8px;margin-bottom:12px}
 summary{cursor:pointer;font-weight:bold}.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:8px 0}
 label,button,select{padding:4px}button{cursor:pointer;padding:7px 15px}canvas{display:block;width:100%;max-width:700px;margin:auto}
+#edgeHint{font-size:.95rem;color:#57432c;margin:6px 0 10px}
 </style>
 
 </head>
@@ -20,7 +21,7 @@ label,button,select{padding:4px}button{cursor:pointer;padding:7px 15px}canvas{di
 <main><header><h1 data-t="title"></h1><select id="lang" aria-label="Language"><option value="zh-CN">简体中文</option><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="fr">Français</option></select></header>
 <details><summary data-t="help"></summary><p data-t="intro"></p><p data-t="goRule"></p><p data-t="fiveRule"></p></details>
 <section class="controls">
-<label><span data-t="game"></span><select id="game"><option value="go" data-t="go"></option><option value="gomoku" data-t="gomoku"></option></select></label><label><span data-t="size"></span><input id="size" value="9" type="number" min="5" max="25"></label><label><input id="torus" type="checkbox" checked><span data-t="torus"></span></label><label><span data-t="mode"></span><select id="mode"><option value="0" data-t="normal"></option><option value="1" data-t="repeat"></option><option value="2" data-t="window"></option></select></label><label><span data-t="opponent"></span><select id="opponent"><option value="cpu" data-t="cpu"></option><option value="local" data-t="local"></option></select></label><label><span data-t="side"></span><select id="side"><option value="1" data-t="first"></option><option value="2" data-t="second"></option></select></label><label><span data-t="level"></span><select id="level"><option value="0" data-t="easy"></option><option value="1" data-t="medium" selected></option><option value="2" data-t="hard"></option></select></label></section><button onclick="startGame()" data-t="start"></button><button id="pass" onclick="pass()" data-t="pass"></button><p id="status" role="status"></p><canvas id="board" width="700" height="700"></canvas></main>
+<label><span data-t="game"></span><select id="game"><option value="go" data-t="go"></option><option value="gomoku" data-t="gomoku"></option></select></label><label><span data-t="size"></span><input id="size" value="9" type="number" min="5" max="25"></label><label><input id="torus" type="checkbox" checked><span data-t="torus"></span></label><label><span data-t="mode"></span><select id="mode"><option value="0" data-t="normal"></option><option value="1" data-t="repeat"></option><option value="2" data-t="window"></option></select></label><label><span data-t="opponent"></span><select id="opponent"><option value="cpu" data-t="cpu"></option><option value="local" data-t="local"></option></select></label><label><span data-t="side"></span><select id="side"><option value="1" data-t="first"></option><option value="2" data-t="second"></option></select></label><label><span data-t="level"></span><select id="level"><option value="0" data-t="easy"></option><option value="1" data-t="medium" selected></option><option value="2" data-t="hard"></option></select></label></section><button onclick="startGame()" data-t="start"></button><button id="pass" onclick="pass()" data-t="pass"></button><p id="status" role="status"></p><p id="edgeHint" data-t="edgeHint" hidden></p><canvas id="board" width="700" height="700"></canvas></main>
 <script>
 
 let N
@@ -50,6 +51,7 @@ const locales={
     "mode": "显示方式",
     "normal": "仅主棋盘",
     "repeat": "重复边界",
+    "edgeHint": "如果看不清棋子怎样跨边相连，请将显示方式切换至「重复边界」。",
     "window": "扩展窗口",
     "opponent": "对手",
     "cpu": "电脑",
@@ -89,6 +91,7 @@ const locales={
     "mode": "Board view",
     "normal": "Main board",
     "repeat": "Repeated edges",
+    "edgeHint": "If it’s hard to see how stones connect across an edge, switch the board view to “Repeated edges”.",
     "window": "Extended window",
     "opponent": "Opponent",
     "cpu": "Computer",
@@ -128,6 +131,7 @@ const locales={
     "mode": "表示",
     "normal": "主盤のみ",
     "repeat": "境界の繰り返し",
+    "edgeHint": "盤の端を越える石のつながりが見えにくいときは、表示を「境界の繰り返し」に切り替えてください。",
     "window": "拡張表示",
     "opponent": "対戦相手",
     "cpu": "コンピューター",
@@ -167,6 +171,7 @@ const locales={
     "mode": "Vista",
     "normal": "Tablero principal",
     "repeat": "Bordes repetidos",
+    "edgeHint": "Si te cuesta ver cómo se conectan las fichas entre los bordes, cambia la vista a «Bordes repetidos».",
     "window": "Vista ampliada",
     "opponent": "Rival",
     "cpu": "Computadora",
@@ -206,6 +211,7 @@ const locales={
     "mode": "Affichage",
     "normal": "Plateau principal",
     "repeat": "Bords répétés",
+    "edgeHint": "Si vous avez du mal à voir comment les pierres se rejoignent d’un bord à l’autre, choisissez « Bords répétés ».",
     "window": "Vue étendue",
     "opponent": "Adversaire",
     "cpu": "Ordinateur",
@@ -267,6 +273,7 @@ gameType=document.getElementById("game").value
 N=parseInt(document.getElementById("size").value)
 torus=document.getElementById("torus").checked
 mode=parseInt(document.getElementById("mode").value)
+el("edgeHint").hidden = !torus || mode !== 0
 
 board=[]
 for(let i=0;i<N;i++){
