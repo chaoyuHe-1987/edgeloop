@@ -2,7 +2,7 @@
 
 # EdgeLoop
 
-**[▶ Play in your browser](https://chaoyuhe-1987.github.io/edgeloop/)**
+**[▶ Play in your browser](https://chaoyuhe-1987.github.io/edgeloop/?lang=en)**
 
 Two black stones on the far left, three on the far right. Has Black already won?
 
@@ -12,9 +12,8 @@ On this board, column 9 meets column 1. Start at column 7 and follow the stones 
 
 ## Try a game
 
-1. Choose **English** from the language menu in the top corner.
-2. Select **Gomoku**, enable **Wrap edges** and choose **Repeated edges** to see how the board connects.
-3. Choose **Computer** or **Two players**, then press **New game**. Tap an empty square to play. Stones shown outside the main board are copies of the same positions.
+1. Select **Gomoku**, enable **Wrap edges** and choose **Repeated edges** to see how the board connects.
+2. Choose **Computer** or **Two players**, then press **New game**. Tap an empty square to play. Stones shown outside the main board are copies of the same positions.
 
 In **Go**, groups and liberties also connect across the edges. Two consecutive passes end the game. Open **How to play** for the scoring rules.
 
