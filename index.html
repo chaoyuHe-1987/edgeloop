@@ -606,7 +606,8 @@ canvas.onclick=e=>{
 }
 let preferred
 try{preferred=localStorage.getItem("edgeloop-language")}catch{}
-const initial=Object.hasOwn(locales,preferred)?preferred:"zh-CN"
+const requested = new URLSearchParams(location.search).get("lang")
+const initial = [requested, preferred].find(code => Object.hasOwn(locales, code)) || "zh-CN"
 el("lang").value=initial
 setLanguage(initial)
 el("lang").onchange=()=>setLanguage(el("lang").value)
