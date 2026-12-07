@@ -1,6 +1,18 @@
 # 棋盘没边儿 · EdgeLoop
 
-对边相连的围棋和五子棋。可与电脑对弈，也可同一设备双人轮流落子。页面提供简体中文、English、日本語、Español、Français，游戏说明可在页面顶部展开。
+**[▶ 在线试玩 · Play now](https://chaoyuhe-1987.github.io/edgeloop/)**
+
+同一行里，最左边两颗黑子，最右边三颗黑子。黑棋赢了吗？
+
+![九列棋盘，黑子分别位于第八、九、一、二、三列，跨边连成五子](assets/wrap-five.svg)
+
+开启周期边界，最右格的右邻就是最左格。这五颗黑子从第八列起，恰好连成一线。上下边也同样相接。
+
+**第一次玩**　选「五子棋」→ 勾选「周期边界」→ 显示方式选「重复边界」→ 点「开始新局」。可以挑战电脑，也可以和朋友在同一台设备上轮流下。切换到围棋，还能试试跨边提子。
+
+**English**　Play Go or Gomoku against the computer or a friend on the same device. Opposite edges meet. Can you spot the winning line above? Choose **Gomoku → Wrap edges → Repeated edges → New game**.
+
+简体中文 · English · 日本語 · Español · Français
 
 ## 本地试玩
 
